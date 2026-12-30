@@ -1,0 +1,33 @@
+name: Style Checks issue_comment verify
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  style_checks:
+    name: Formatting Check
+    runs-on: ubuntu-latest
+    env:
+      ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+          fetch-depth: 1
+          lfs: false
+
+      - name: non-ASCII check in C++ files
+        shell: bash
+        run: |
+          if grep -rPn --include="*.h" --include="*.cxx" '[[:^ascii:]]' .; then
+            echo "::error::Non-ASCII characters detected"
+            exit 1
+          fi
+
+      - name: Codespell in place
+        shell: bash
+        run: |
+          pip install codespell
+          codespell -fHw .
